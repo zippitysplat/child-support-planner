@@ -7,6 +7,13 @@ export function parseMoney(value) {
   return cents;
 }
 
+export function sumPaychecks(paychecks, other = '0') {
+  if (!Array.isArray(paychecks) || ![2, 3].includes(paychecks.length)) throw new Error('Enter two or three paychecks.');
+  const total = [...paychecks, other].reduce((sum, value) => sum + parseMoney(value), 0);
+  if (!Number.isSafeInteger(total)) throw new Error('Total is too large.');
+  return total;
+}
+
 export function calculate(value, mode, method, chart) {
   const input = parseMoney(value);
   if (!['gross', 'additional'].includes(mode)) throw new Error('Select an earnings mode.');

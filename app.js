@@ -1,4 +1,4 @@
-import { calculate, quarterly, parseMoney } from './calculator.js';
+import { calculate, quarterly, parseMoney, sumPaychecks } from './calculator.js';
 const $ = id => document.getElementById(id);
 const chart = await fetch('./bonus-chart.json').then(r => { if (!r.ok) throw Error('Chart unavailable'); return r.json(); });
 const KEY = 'court-support-local-v1';
@@ -12,6 +12,41 @@ const row = (label,value,cls='') => `<div class="row ${cls}"><span>${esc(label)}
 const today = new Date(); $('month').value = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`; $('qyear').value=today.getFullYear(); $('qnumber').value=String(Math.floor(today.getMonth()/3)+1);
 function switchView(name){document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!==name);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
+$('bmonth').value = $('month').value;
+let biweeklyTotal = null;
+function updateBiweekly() {
+  $('bthird').hidden = $('bcount').value !== '3';
+  $('bresult').innerHTML = '';
+  biweeklyTotal = null;
+  const values = [$('bpay1').value, $('bpay2').value];
+  if ($('bcount').value === '3') values.push($('bpay3').value);
+  if (values.some(value => value === '') || $('bother').value === '') { $('bmessage').textContent = 'Enter every paycheck and other earnings (enter 0 if none).'; return; }
+  try {
+    biweeklyTotal = sumPaychecks(values, $('bother').value);
+    let html = '<div class="results">' + row('Total gross earnings for the month', money(biweeklyTotal));
+    try {
+      const result = calculate((biweeklyTotal / 100).toFixed(2), 'gross', $('bmethod').value, chart);
+      $('bmessage').textContent = result.estimated ? 'ESTIMATE between chart entries: attorney confirmation required.' : 'Exact chart entry; confirm how the order applies.';
+      html += row('Qualifying additional earnings', money(result.qualifying));
+      html += row('Additional child support', money(result.child), 'highlight');
+      html += row('Additional spousal support', money(result.spousal));
+      html += row('Combined additional support', money(result.combined));
+      html += row('Additional earnings remaining before taxes', money(result.remaining));
+    } catch (error) { $('bmessage').textContent = error.message; }
+    $('bresult').innerHTML = html + '</div>';
+  } catch (error) { $('bmessage').textContent = error.message; }
+}
+['bmonth','bcount','bpay1','bpay2','bpay3','bother','bmethod'].forEach(id => $(id).addEventListener('input', updateBiweekly));
+$('buse').onclick = () => {
+  if (biweeklyTotal === null || !$('bmonth').value) { alert('Enter a month and every paycheck first.'); return; }
+  editMonth = null;
+  $('month').value = $('bmonth').value;
+  $('mode').value = 'gross';
+  $('amount').value = (biweeklyTotal / 100).toFixed(2);
+  $('method').value = $('bmethod').value;
+  monthly(); switchView('monthly');
+};
+$('breset').onclick = () => { ['bpay1','bpay2','bpay3'].forEach(id => $(id).value = ''); $('bother').value = '0'; $('bcount').value = '2'; $('bmethod').value = 'strict'; updateBiweekly(); };
 function monthly(){currentMonth=null; $('monthly-result').innerHTML=''; if (!$('amount').value){$('monthly-message').textContent='Enter an amount to see the result.';return;} try {const r=calculate($('amount').value,$('mode').value,$('method').value,chart);currentMonth=r;$('monthly-message').textContent=r.estimated?'ESTIMATE between chart entries: attorney confirmation required.':'Exact chart entry; confirm how the order applies.';$('monthly-message').className=r.estimated?'estimate':'';let html='<div class="results">';html+=row('Qualifying additional earnings',money(r.qualifying));html+=row('Additional child support',money(r.child),'highlight');html+=row('Additional spousal support',money(r.spousal));html+=row('Combined additional support',money(r.combined));html+=row('Remaining before taxes',money(r.remaining));html+=row('Effective child / spousal percentage',r.qualifying ? `${(r.child/r.qualifying*100).toFixed(2)}% / ${(r.spousal/r.qualifying*100).toFixed(2)}%`:'Not applicable');html+=row('Base monthly child / spousal support',`${money(99000)} / ${money(76000)}`);html+=row('Total child / spousal support',`${money(r.childTotal)} / ${money(r.spousalTotal)}`);html+=row('Combined monthly support',money(r.childTotal+r.spousalTotal));if(r.estimated)html+=row('Surrounding chart amounts',`${money(r.lower*10000)} and ${money(r.upper*10000)}`);$('monthly-result').innerHTML=html+'</div><p class="muted">Source: Attachment 2 additional cost columns. Base amounts are separate; prior payments are not deducted.</p>';}catch(e){$('monthly-message').textContent=e.message;}}
 ['month','mode','amount','method'].forEach(id=>$(id).addEventListener('input',monthly));
 $('save-month').onclick=()=>{if(!currentMonth||!$('month').value){alert('Enter a valid month and amount.');return}const record={id:editMonth||Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, "0")).join(""),month:$('month').value,mode:$('mode').value,amount:$('amount').value,method:$('method').value};data.monthly=data.monthly.filter(x=>x.id!==record.id);data.monthly.push(record);if(persist()){editMonth=null;renderHistory();alert('Calculation saved on this device.');}};
