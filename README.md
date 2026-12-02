@@ -1,25 +1,9 @@
-# Child Support Planner
+# Additional support calculator
 
-Open `index.html` in a browser to estimate child support month by month.
+Run `python3 -m http.server 8765 --bind 127.0.0.1` in this directory and open http://127.0.0.1:8765/. The website requires HTTP to load its chart; opening the HTML directly is not supported. Run tests with `npm test`.
 
-This is a planning tool, not a legal calculator. Child support rules vary by jurisdiction, and final amounts can depend on verified income, custody schedules, health insurance, child care, tax treatment, existing orders, hardship deductions, and court discretion.
+For Docker use `docker compose up --build -d`. The default binds only to the host's loopback on port 8080. For OMV access from another device, configure an appropriate private-network binding and access controls; do not expose financial services to the internet without adequate protection.
 
-Useful official references:
+All records remain in localStorage on the browser and device used. Browsers may delete this storage. Export a JSON backup and protect the downloaded file. A CSV export and print views are available. Clearing data removes records from this browser, not downloaded backups. No data is sent by the application.
 
-- USA.gov child support help: https://www.usa.gov/child-support
-- California Guideline Calculator: https://childsupport.ca.gov/guideline-calculator/
-- NCSL guideline model overview: https://www.ncsl.org/human-services/child-support-guideline-models
-
-Features:
-
-- Flat monthly order, percentage-of-income, and configurable income-shares estimate modes
-- Monthly projection with income changes, support adjustment, expenses, and child age-out dates
-- Add-on expenses, credits, arrears balance, interest, and extra arrears payments
-- Top-of-page overtime and bonus calculator for additional support owed on extra earnings
-- Simple first-screen overtime guide for phone use, with advanced settings collapsed
-- Court-order pay schedule fields for weekly, biweekly, semimonthly, or monthly withholding
-- Optional spousal support and extra earnings support percentage inputs
-- Chart, monthly table, CSV export, print or save as PDF
-- Local browser autosave
-
-Privacy note: do not commit private court PDFs, scanned schedules, pay stubs, or case documents. This repo is public and the app is designed as a blank template.
+Strict mode accepts only exact chart increments. Interpolation estimates between dollar amounts and is not a court-confirmed method. All 204 chart entries were compared against the supplied attachment; this does not verify the legal application of the chart. The court order controls and base support can change when an obligation terminates or a new order is issued. See VERIFICATION.md.
